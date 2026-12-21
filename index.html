@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>POS Miscelánea — Contabilidad Local</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f766e" />
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --ink: #182026;
+      --muted: #5c6b73;
+      --accent: #0f766e;
+      --accent-ink: #ffffff;
+      --border: #d9e1e6;
+      --success: #059669;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); min-height: 100vh; display: flex; flex-direction: column; }
+
+    .auth-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+    }
+    .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+    .auth-tabs button {
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .auth-tabs button.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    header h1 { margin: 0; font-size: 1.05rem; }
+    .header-right { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .user-badge { font-size: 0.82rem; color: var(--muted); background: #eef2f5; padding: 6px 10px; border-radius: 999px; font-weight: 600; }
+    nav { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+    nav button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+      font-size: 0.88rem;
+    }
+    nav button.active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    main { flex: 1; max-width: 1240px; width: 100%; margin: 0 auto; padding: 14px; }
+
+    .pos-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; align-items: start; }
+    @media (max-width: 900px) { .pos-layout { grid-template-columns: 1fr; } }
+    .pos-panel { display: flex; flex-direction: column; gap: 10px; }
+    .pos-mini-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mini-kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px; }
+    .mini-kpi small { color: var(--muted); font-size: 0.75rem; display: block; }
+    .mini-kpi strong { font-size: 1rem; margin-top: 2px; display: block; }
+
+    .search-row input {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 0.98rem;
+      background: var(--card);
+    }
+    .cat-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+    .cat-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: #eef2f5;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      font-size: 0.85rem;
+    }
+    .cat-btn.active { background: var(--accent); color: var(--accent-ink); }
+
+    .products-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+      gap: 10px;
+      max-height: 62vh;
+      overflow-y: auto;
+      align-content: start;
+      padding-right: 2px;
+    }
+    .prod-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      min-height: 108px;
+    }
+    .prod-card:active { transform: scale(0.98); }
+    .prod-card strong { font-size: 0.92rem; line-height: 1.2; display: block; }
+    .prod-card .name { font-size: 0.78rem; color: var(--muted); }
+    .prod-card .stock { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .prod-card .price { font-weight: 700; color: var(--accent); font-size: 1rem; }
+
+    .cart-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .cart-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .cart-items { max-height: 300px; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .cart-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 10px;
+      background: #f8fafc;
+      border-radius: 8px;
+      border: 1px solid #e5e7eb;
+    }
+    .cart-row-price { display: flex; gap: 8px; align-items: center; }
+    .cart-footer { padding: 14px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; background: #f8fafc; }
+    .total-row { display: flex; justify-content: space-between; font-size: 1.25rem; font-weight: 700; }
+    .pay-methods { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .pay-btn {
+      padding: 10px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .pay-btn.active { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+    .btn-charge {
+      padding: 13px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    label { display: flex; flex-direction: column; font-size: 0.84rem; color: var(--muted); gap: 4px; margin-bottom: 8px; }
+    input, select {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+      color: var(--ink);
+      background: #fff;
+    }
+    button.action {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border: none;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #eef2f5;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 7px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+    button.danger-sm {
+      background: #fee2e2;
+      color: var(--danger);
+      border: none;
+      padding: 5px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.8rem;
+    }
+    .grid-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 13px; }
+    .kpi small { color: var(--muted); display: block; font-size: 0.8rem; }
+    .kpi strong { font-size: 1.25rem; margin-top: 4px; display: block; }
+    .detalle-caja { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
+    .detalle-fila { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e5e7eb; font-size: 0.94rem; }
+    .detalle-fila.total { font-weight: 700; border-bottom: none; font-size: 1.08rem; color: var(--accent); }
+    .table-wrap { max-height: 400px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: left; white-space: nowrap; }
+    th { position: sticky; top: 0; background: #fff; color: var(--muted); font-weight: 600; z-index: 1; }
+    .pos { color: var(--success); font-weight: 600; }
+    .neg { color: var(--danger); font-weight: 600; }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .empty-box { text-align: center; color: var(--muted); padding: 24px 12px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; }
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 50; }
+    .modal.active { display: flex; }
+    .modal-content { background: #fff; padding: 22px; border-radius: 12px; width: 90%; max-width: 380px; text-align: center; }
+    button.icon-btn { border: none; background: #eef2f5; width: 32px; height: 32px; border-radius: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+      <h2 style="margin:0 0 4px;">POS Miscelánea</h2>
+      <p style="margin:0 0 14px;color:var(--muted);font-size:0.88rem;">
+        Acceso local de prueba en este dispositivo (cada usuario guarda su propio inventario y caja).
+      </p>
+      <div class="auth-tabs">
+        <button type="button" id="tabLogin" class="active">Entrar</button>
+        <button type="button" id="tabRegister">Crear cuenta</button>
+      </div>
+      <form id="authForm">
+        <label>Usuario o correo corto
+          <input id="authUser" required placeholder="Ej: admin o caja1" autocomplete="username" />
+        </label>
+        <label>PIN o contraseña
+          <input type="password" id="authPass" required placeholder="Ej: 1234" autocomplete="current-password" />
+        </label>
+        <button type="submit" class="btn-charge" id="authSubmit" style="width:100%;margin-top:4px;">Entrar</button>
+      </form>
+      <p id="authMsg" style="color:var(--danger);font-size:0.86rem;margin:10px 0 0;min-height:18px;"></p>
+    </div>
+  </div>
+
+  <div id="appShell" style="display:none;flex-direction:column;min-height:100vh;">
+    <header>
+      <h1>POS Local — Miscelánea</h1>
+      <div class="header-right">
+        <span class="user-badge" id="userBadge">Usuario</span>
+        <button type="button" class="secondary" id="btnLogout">Salir</button>
+      </div>
+      <nav style="width:100%;">
+        <button type="button" data-view="pos" class="active">Ventas (POS)</button>
+        <button type="button" data-view="inventario">Inventario</button>
+        <button type="button" data-view="ventas">Historial</button>
+        <button type="button" data-view="gastos">Gastos</button>
+        <button type="button" data-view="mensual">Cierre Mes</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="view-pos" class="pos-layout">
+        <div class="pos-panel">
+          <div class="pos-mini-kpis">
+            <div class="mini-kpi"><small>Ventas</small><strong id="posKpiVentas">$0</strong></div>
+            <div class="mini-kpi"><small>Costo ventas</small><strong id="posKpiCosto">$0</strong></div>
+            <div class="mini-kpi"><small>Ganancia neta</small><strong id="posKpiGanancia">$0</strong></div>
+          </div>
+          <div class="search-row">
+            <input type="text" id="posSearch" placeholder="Buscar producto o código..." />
+          </div>
+          <div class="cat-bar" id="catBar"></div>
+          <div class="products-grid" id="posGrid"></div>
+        </div>
+
+        <div class="cart-panel">
+          <div class="cart-header">
+            <h2 style="margin:0;font-size:1rem;">Venta actual</h2>
+            <button type="button" class="icon-btn" id="clearCart" title="Limpiar venta">🗑️</button>
+          </div>
+          <div class="cart-items" id="cartItems"></div>
+          <div class="cart-footer">
+            <div class="total-row">
+              <span>Total:</span>
+              <strong id="cartTotal">$0</strong>
+            </div>
+            <div style="font-size:0.83rem;color:var(--muted);">Método de pago:</div>
+            <div class="pay-methods" id="payMethods">
+              <button type="button" class="pay-btn active" data-metodo="Efectivo">Efectivo</button>
+              <button type="button" class="pay-btn" data-metodo="Nequi">Nequi</button>
+              <button type="button" class="pay-btn" data-metodo="Daviplata">Daviplata</button>
+            </div>
+            <button type="button" class="btn-charge" id="processSale">Cobrar y Despachar</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-inventario" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 id="formProdTitle" style="margin:0;">Registrar producto por código</h3>
+            <button type="button" class="secondary" id="btnCancelarEdicion" style="display:none;">Cancelar edición</button>
+          </div>
+          <form id="formProducto" class="form-grid">
+            <label>Código <input name="codigo" id="prodCodigo" required placeholder="Ej: NORABEL" /></label>
+            <label>Nombre <input name="nombre" id="prodNombre" required placeholder="Ej: Norabel 500mg" /></label>
+            <label>Categoría
+              <select name="categoria" id="prodCategoria">
+                <option>Droguería</option>
+                <option>Ropa</option>
+                <option>Chanclas</option>
+                <option>Gorras</option>
+                <option>Variedad</option>
+              </select>
+            </label>
+            <label>Stock <input type="number" name="cantidad" id="prodCantidad" min="0" value="1" required /></label>
+            <label>Costo compra <input type="number" name="costo" id="prodCosto" min="0" value="0" required /></label>
+            <label>Precio venta <input type="number" name="precio" id="prodPrecio" min="0" value="0" required /></label>
+            <label>Lote <input name="lote" id="prodLote" placeholder="Opcional" /></label>
+            <label>Vencimiento <input type="date" name="vence" id="prodVence" /></label>
+            <button type="submit" class="action" style="align-self:end;">Guardar producto</button>
+          </form>
+          <p id="msgProd" style="color:var(--accent);font-weight:600;margin:6px 0 0;"></p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">Inventario actual</h3>
+            <input type="text" id="buscarInv" placeholder="Buscar código o nombre..." style="min-width:220px;" />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Código</th><th>Producto</th><th>Categoría</th><th>Stock</th>
+                  <th>Costo</th><th>Precio</th><th>Ganancia stock</th><th>Vence</th><th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="tablaInventario"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-ventas" style="display:none;">
+        <div class="card">
+          <h3 style="margin-top:0;">Historial de ventas</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Fecha</th><th>Código</th><th>Cant.</th><th>Método</th><th>Costo total</th><th>Total venta</th><th>Ganancia</th></tr>
+              </thead>
+              <tbody id="tablaVentas"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-gastos" style="display:none;">
+        <div class="card">
+          <h3 style="margin-top:0;">Registrar gasto</h3>
+          <form id="formGasto" class="form-grid">
+            <label>Concepto <input name="concepto" required placeholder="Ej: Recibo de luz" /></label>
+            <label>Categoría
+              <select name="categoria">
+                <option>Mercancía</option>
+                <option>Servicios</option>
+                <option>Arriendo</option>
+                <option>Otro</option>
+              </select>
+            </label>
+            <label>Monto <input type="number" name="monto" min="1" required /></label>
+            <label>Método
+              <select name="metodo">
+                <option>Efectivo</option>
+                <option>Nequi</option>
+                <option>Daviplata</option>
+                <option>Transferencia</option>
+              </select>
+            </label>
+            <button type="submit" class="action" style="align-self:end;">Guardar gasto</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Cierre de caja (Efectivo)</h3>
+          <div class="form-grid">
+            <label>Base inicial <input type="number" id="baseCaja" value="0" /></label>
+            <div class="kpi"><small>Ventas efectivo</small><strong id="cajaVentasEf">$0</strong></div>
+            <div class="kpi"><small>Gastos efectivo</small><strong id="cajaGastosEf">$0</strong></div>
+            <div class="kpi"><small>Efectivo esperado</small><strong id="cajaEsperada">$0</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Gastos registrados</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Fecha</th><th>Concepto</th><th>Categoría</th><th>Método</th><th>Monto</th></tr></thead>
+              <tbody id="tablaGastos"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-mensual" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+            <div>
+              <h3 style="margin:0;">Resumen mensual de ventas, costo y ganancia</h3>
+              <small style="color:var(--muted);">Filtra un mes para revisar el corte exacto.</small>
+            </div>
+            <label style="min-width:170px;">
+              Mes a consultar
+              <input type="month" id="filtroMes" />
+            </label>
+          </div>
+        </div>
+
+        <div class="grid-kpis">
+          <div class="kpi"><small>Ventas del mes</small><strong id="mesVentas">$0</strong></div>
+          <div class="kpi"><small>Costo ventas del mes</small><strong id="mesCosto">$0</strong></div>
+          <div class="kpi"><small>Gastos del mes</small><strong id="mesGastos">$0</strong></div>
+          <div class="kpi"><small>Ganancia neta del mes</small><strong id="mesGanancia">$0</strong></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Desglose acumulado</h3>
+          <div class="detalle-caja">
+            <div class="detalle-fila"><span>(+) Ventas totales:</span><strong id="descVentas">$0</strong></div>
+            <div class="detalle-fila"><span>(-) Costo de ventas:</span><strong id="descCosto">$0</strong></div>
+            <div class="detalle-fila"><span>(=) Utilidad bruta:</span><strong id="descUtilidad">$0</strong></div>
+            <div class="detalle-fila"><span>(-) Gastos operativos:</span><strong id="descGastos">$0</strong></div>
+            <div class="detalle-fila total"><span>(=) Ganancia neta real:</span><strong id="descGanancia">$0</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Valor actual del inventario (bodega)</h3>
+          <div class="grid-kpis" style="margin-bottom:0;">
+            <div class="kpi"><small>Referencias</small><strong id="invRefs">0</strong></div>
+            <div class="kpi"><small>Costo en bodega</small><strong id="invCosto">$0</strong></div>
+            <div class="kpi"><small>Venta potencial</small><strong id="invVenta">$0</strong></div>
+            <div class="kpi"><small>Ganancia estimada stock</small><strong id="invGanancia">$0</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Histórico mes a mes</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Mes</th><th>Ventas</th><th>Costo ventas</th><th>Utilidad bruta</th><th>Gastos</th><th>Ganancia neta</th></tr>
+              </thead>
+              <tbody id="tablaMensual"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0;">Respaldo y limpieza</h3>
+          <div class="row-actions">
+            <button type="button" class="secondary" id="btnExportar">Exportar JSON</button>
+            <label class="secondary" style="flex-direction:row;align-items:center;gap:6px;cursor:pointer;margin:0;">
+              Importar JSON
+              <input type="file" id="inputImportar" accept="application/json" style="display:none;" />
+            </label>
+            <button type="button" class="danger-sm" id="btnLimpiarTodo" style="padding:9px 12px;">Vaciar todo (0)</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal" id="ticketModal">
+    <div class="modal-content">
+      <h3 style="color:var(--success);margin-top:0;">¡Venta registrada!</h3>
+      <p id="ticketTxt"></p>
+      <button type="button" class="btn-charge" style="width:100%;" onclick="document.getElementById('ticketModal').classList.remove('active')">Aceptar</button>
+    </div>
+  </div>
+
+  <script>
+    const USERS_KEY = "pos_miscelanea_users_v1";
+    const SESSION_KEY = "pos_miscelanea_session_v1";
+    const dataKey = (user) => `pos_miscelanea_data_${encodeURIComponent(user)}`;
+
+    const money = (n) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(n || 0));
+    const hoyIso = () => new Date().toISOString().slice(0, 10);
+    const mesActual = () => new Date().toISOString().slice(0, 7);
+    const emptyData = () => ({ productos: [], ventas: [], gastos: [] });
+
+    let authMode = "login";
+    let currentUser = localStorage.getItem(SESSION_KEY) || null;
+    let state = emptyData();
+    let cart = [];
+    let activeMetodo = "Efectivo";
+    let activeCat = "TODOS";
+    let currentView = "pos";
+    let editingCodigo = null;
+
+    const filtroMes = document.getElementById("filtroMes");
+    filtroMes.value = mesActual();
+
+    function getUsers() {
+      return JSON.parse(localStorage.getItem(USERS_KEY) || "{}");
+    }
+    function setAuthMode(mode) {
+      authMode = mode;
+      document.getElementById("tabLogin").classList.toggle("active", mode === "login");
+      document.getElementById("tabRegister").classList.toggle("active", mode === "register");
+      document.getElementById("authSubmit").textContent = mode === "login" ? "Entrar" : "Crear cuenta";
+      document.getElementById("authMsg").textContent = "";
+    }
+    document.getElementById("tabLogin").addEventListener("click", () => setAuthMode("login"));
+    document.getElementById("tabRegister").addEventListener("click", () => setAuthMode("register"));
+
+    document.getElementById("authForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const user = document.getElementById("authUser").value.trim().toLowerCase();
+      const pass = document.getElementById("authPass").value;
+      const msg = document.getElementById("authMsg");
+      const users = getUsers();
+
+      if (!user || !pass) { msg.textContent = "Completa usuario y PIN."; return; }
+
+      if (authMode === "register") {
+        if (users[user]) { msg.textContent = "Ese usuario ya existe."; return; }
+        users[user] = { pass };
+        localStorage.setItem(USERS_KEY, JSON.stringify(users));
+        localStorage.setItem(dataKey(user), JSON.stringify(emptyData()));
+        iniciarSesion(user);
+      } else {
+        if (!users[user] || users[user].pass !== pass) {
+          msg.textContent = "Usuario o PIN incorrecto.";
+          return;
+        }
+        iniciarSesion(user);
+      }
+    });
+
+    function iniciarSesion(user) {
+      currentUser = user;
+      localStorage.setItem(SESSION_KEY, user);
+      state = JSON.parse(localStorage.getItem(dataKey(user)) || "null") || emptyData();
+      cart = [];
+      currentView = "pos";
+      document.getElementById("authScreen").style.display = "none";
+      document.getElementById("appShell").style.display = "flex";
+      document.getElementById("userBadge").textContent = `Cuenta: ${user}`;
+      document.querySelectorAll("header nav button").forEach((b, i) => b.classList.toggle("active", i === 0));
+      renderViews();
+      render();
+    }
+
+    document.getElementById("btnLogout").addEventListener("click", () => {
+      localStorage.removeItem(SESSION_KEY);
+      currentUser = null;
+      cart = [];
+      document.getElementById("authForm").reset();
+      document.getElementById("appShell").style.display = "none";
+      document.getElementById("authScreen").style.display = "flex";
+    });
+
+    const save = () => {
+      if (!currentUser) return;
+      localStorage.setItem(dataKey(currentUser), JSON.stringify(state));
+      render();
+    };
+
+    document.querySelectorAll("header nav button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("header nav button").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentView = btn.dataset.view;
+        renderViews();
+        render();
+      });
+    });
+
+    function renderViews() {
+      ["pos", "inventario", "ventas", "gastos", "mensual"].forEach((v) => {
+        const el = document.getElementById(`view-${v}`);
+        if (!el) return;
+        el.style.display = v === currentView ? (v === "pos" ? "grid" : "block") : "none";
+      });
+    }
+
+    document.getElementById("formProducto").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const codigo = document.getElementById("prodCodigo").value.trim().toUpperCase();
+      const item = {
+        codigo,
+        nombre: document.getElementById("prodNombre").value.trim(),
+        categoria: document.getElementById("prodCategoria").value,
+        cantidad: Number(document.getElementById("prodCantidad").value || 0),
+        costo: Number(document.getElementById("prodCosto").value || 0),
+        precio: Number(document.getElementById("prodPrecio").value || 0),
+        lote: document.getElementById("prodLote").value.trim(),
+        vence: document.getElementById("prodVence").value
+      };
+      const idx = state.productos.findIndex((p) => p.codigo === codigo);
+      if (idx >= 0) state.productos[idx] = item;
+      else state.productos.push(item);
+      cancelarEdicion();
+      document.getElementById("msgProd").textContent = `Guardado: ${codigo}`;
+      save();
+    });
+
+    function editarProducto(codigo) {
+      const p = state.productos.find((x) => x.codigo === codigo);
+      if (!p) return;
+      editingCodigo = codigo;
+      document.getElementById("prodCodigo").value = p.codigo;
+      document.getElementById("prodNombre").value = p.nombre;
+      document.getElementById("prodCategoria").value = p.categoria;
+      document.getElementById("prodCantidad").value = p.cantidad;
+      document.getElementById("prodCosto").value = p.costo;
+      document.getElementById("prodPrecio").value = p.precio;
+      document.getElementById("prodLote").value = p.lote || "";
+      document.getElementById("prodVence").value = p.vence || "";
+      document.getElementById("formProdTitle").textContent = `Editando ${p.codigo}`;
+      document.getElementById("btnCancelarEdicion").style.display = "inline-block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function eliminarProducto(codigo) {
+      state.productos = state.productos.filter((p) => p.codigo !== codigo);
+      cart = cart.filter((c) => c.codigo !== codigo);
+      if (editingCodigo === codigo) cancelarEdicion();
+      save();
+    }
+
+    function cancelarEdicion() {
+      editingCodigo = null;
+      document.getElementById("formProducto").reset();
+      document.getElementById("formProdTitle").textContent = "Registrar producto por código";
+      document.getElementById("btnCancelarEdicion").style.display = "none";
+    }
+    document.getElementById("btnCancelarEdicion").addEventListener("click", cancelarEdicion);
+
+    function addToCart(codigo) {
+      const prod = state.productos.find((p) => p.codigo === codigo);
+      if (!prod) return;
+      if (prod.cantidad <= 0) { alert("Sin stock disponible."); return; }
+      const idx = cart.findIndex((c) => c.codigo === codigo);
+      if (idx >= 0) {
+        if (cart[idx].cant < prod.cantidad) cart[idx].cant++;
+        else alert("Límite de stock alcanzado.");
+      } else {
+        cart.push({ codigo: prod.codigo, nombre: prod.nombre, precio: prod.precio, costo: prod.costo, cant: 1 });
+      }
+      renderCart();
+    }
+
+    function removeFromCart(codigo) {
+      cart = cart.filter((c) => c.codigo !== codigo);
+      renderCart();
+    }
+
+    document.getElementById("payMethods").addEventListener("click", (e) => {
+      if (!e.target.classList.contains("pay-btn")) return;
+      document.querySelectorAll(".pay-btn").forEach((b) => b.classList.remove("active"));
+      e.target.classList.add("active");
+      activeMetodo = e.target.dataset.metodo;
+    });
+
+    document.getElementById("clearCart").addEventListener("click", () => { cart = []; renderCart(); });
+
+    document.getElementById("processSale").addEventListener("click", () => {
+      if (!cart.length) return;
+      let totalVenta = 0, totalCosto = 0;
+      cart.forEach((item) => {
+        const prod = state.productos.find((p) => p.codigo === item.codigo);
+        if (!prod) return;
+        const cant = Math.min(item.cant, prod.cantidad);
+        if (cant <= 0) return;
+        prod.cantidad -= cant;
+        const total = cant * prod.precio;
+        totalVenta += total;
+        totalCosto += cant * prod.costo;
+        state.ventas.unshift({
+          fecha: new Date().toLocaleString("es-CO"),
+          isoFecha: hoyIso(),
+          codigo: prod.codigo,
+          cantidad: cant,
+          metodo: activeMetodo,
+          total,
+          costoUnit: prod.costo
+        });
+      });
+      const ganancia = totalVenta - totalCosto;
+      document.getElementById("ticketTxt").innerHTML =
+        `Venta: <strong>${money(totalVenta)}</strong><br>` +
+        `Costo: <strong>${money(totalCosto)}</strong><br>` +
+        `Ganancia: <strong class="${ganancia < 0 ? "neg" : "pos"}">${money(ganancia)}</strong><br>` +
+        `Método: <strong>${activeMetodo}</strong>`;
+      document.getElementById("ticketModal").classList.add("active");
+      cart = [];
+      renderCart();
+      save();
+    });
+
+    document.getElementById("formGasto").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target);
+      state.gastos.unshift({
+        fecha: new Date().toLocaleString("es-CO"),
+        isoFecha: hoyIso(),
+        concepto: f.get("concepto").trim(),
+        categoria: f.get("categoria"),
+        metodo: f.get("metodo"),
+        monto: Number(f.get("monto"))
+      });
+      e.target.reset();
+      save();
+    });
+
+    document.getElementById("btnExportar").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `respaldo_${currentUser}_${hoyIso()}.json`;
+      a.click();
+    });
+
+    document.getElementById("inputImportar").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.productos)) {
+            state = { productos: parsed.productos, ventas: parsed.ventas || [], gastos: parsed.gastos || [] };
+            save();
+          }
+        } catch { alert("Archivo JSON inválido."); }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btnLimpiarTodo").addEventListener("click", () => {
+      if (!confirm("¿Vaciar productos, ventas y gastos de esta cuenta a cero?")) return;
+      state = emptyData();
+      cart = [];
+      save();
+    });
+
+    document.getElementById("posSearch").addEventListener("input", renderProducts);
+    document.getElementById("buscarInv").addEventListener("input", renderInventario);
+    document.getElementById("baseCaja").addEventListener("input", render);
+    filtroMes.addEventListener("change", render);
+
+    const normalizarMes = (item) => {
+      if (item?.isoFecha && /^\d{4}-\d{2}-\d{2}$/.test(item.isoFecha)) return item.isoFecha.slice(0, 7);
+      const m = String(item?.fecha || "").match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (m) return `${m[3]}-${String(m[2]).padStart(2, "0")}`;
+      return mesActual();
+    };
+
+    function renderCart() {
+      const el = document.getElementById("cartItems");
+      if (!cart.length) {
+        el.innerHTML = "<p style='color:var(--muted);text-align:center;margin:16px 0;'>Toca un producto para agregarlo.</p>";
+        document.getElementById("cartTotal").textContent = money(0);
+        return;
+      }
+      let total = 0;
+      el.innerHTML = cart.map((item) => {
+        const sub = item.cant * item.precio;
+        total += sub;
+        return `<div class="cart-row"><div><strong>${item.codigo}</strong><div style="font-size:0.78rem;color:var(--muted);">${item.nombre}</div></div><div class="cart-row-price"><span>${item.cant}x</span><strong>${money(sub)}</strong><button type="button" class="icon-btn" style="background:#fee2e2;color:var(--danger);" onclick="removeFromCart('${item.codigo}')">×</button></div></div>`;
+      }).join("");
+      document.getElementById("cartTotal").textContent = money(total);
+    }
+
+    function renderProducts() {
+      const cats = ["TODOS", ...new Set(state.productos.map((p) => p.categoria))];
+      if (!cats.includes(activeCat)) activeCat = "TODOS";
+      document.getElementById("catBar").innerHTML = cats.map((c) =>
+        `<button type="button" class="cat-btn ${activeCat === c ? "active" : ""}" onclick="activeCat='${c}';renderProducts();">${c}</button>`
+      ).join("");
+      const q = document.getElementById("posSearch").value.trim().toLowerCase();
+      const list = state.productos.filter((p) =>
+        (activeCat === "TODOS" || p.categoria === activeCat) &&
+        (!q || p.codigo.toLowerCase().includes(q) || p.nombre.toLowerCase().includes(q))
+      );
+      if (!list.length) {
+        document.getElementById("posGrid").innerHTML =
+          `<div class="empty-box" style="grid-column:1/-1;">No hay productos cargados. Ve a <strong>Inventario</strong> para registrar los tuyos desde 0.</div>`;
+        return;
+      }
+      document.getElementById("posGrid").innerHTML = list.map((p) => `
+        <div class="prod-card" onclick="addToCart('${p.codigo}')">
+          <div><strong>${p.codigo}</strong><div class="name">${p.nombre}</div><div class="stock">Stock: ${p.cantidad}</div></div>
+          <span class="price">${money(p.precio)}</span>
+        </div>`).join("");
+    }
+
+    function renderInventario() {
+      const q = document.getElementById("buscarInv").value.trim().toLowerCase();
+      const list = state.productos.filter((p) =>
+        !q || p.codigo.toLowerCase().includes(q) || p.nombre.toLowerCase().includes(q)
+      );
+      if (!list.length) {
+        document.getElementById("tablaInventario").innerHTML =
+          `<tr><td colspan="9" style="color:var(--muted);text-align:center;">Inventario en 0. Usa el formulario de arriba para agregar productos.</td></tr>`;
+        return;
+      }
+      document.getElementById("tablaInventario").innerHTML = list.map((p) => {
+        const gStock = (p.precio - p.costo) * p.cantidad;
+        const cls = gStock < 0 ? "neg" : "pos";
+        return `<tr><td><strong>${p.codigo}</strong></td><td>${p.nombre}</td><td>${p.categoria}</td><td>${p.cantidad}</td><td>${money(p.costo)}</td><td>${money(p.precio)}</td><td class="${cls}">${money(gStock)}</td><td>${p.vence || "-"}</td><td><button type="button" class="secondary" style="padding:4px 8px;" onclick="editarProducto('${p.codigo}')">Editar</button> <button type="button" class="danger-sm" onclick="eliminarProducto('${p.codigo}')">Borrar</button></td></tr>`;
+      }).join("");
+    }
+
+    function render() {
+      const totalVentas = state.ventas.reduce((s, v) => s + Number(v.total || 0), 0);
+      const totalCosto = state.ventas.reduce((s, v) => s + Number(v.cantidad || 0) * Number(v.costoUnit || 0), 0);
+      const totalGastos = state.gastos.reduce((s, g) => s + Number(g.monto || 0), 0);
+      const utilidadBruta = totalVentas - totalCosto;
+      const gananciaNeta = utilidadBruta - totalGastos;
+
+      document.getElementById("posKpiVentas").textContent = money(totalVentas);
+      document.getElementById("posKpiCosto").textContent = money(totalCosto);
+      const posGanEl = document.getElementById("posKpiGanancia");
+      posGanEl.textContent = money(gananciaNeta);
+      posGanEl.className = gananciaNeta < 0 ? "neg" : "pos";
+
+      document.getElementById("descVentas").textContent = money(totalVentas);
+      document.getElementById("descCosto").textContent = money(totalCosto);
+      document.getElementById("descUtilidad").textContent = money(utilidadBruta);
+      document.getElementById("descGastos").textContent = money(totalGastos);
+      document.getElementById("descGanancia").textContent = money(gananciaNeta);
+
+      renderProducts();
+      renderCart();
+      renderInventario();
+
+      document.getElementById("tablaVentas").innerHTML = state.ventas.length
+        ? state.ventas.map((v) => {
+            const costo = Number(v.cantidad || 0) * Number(v.costoUnit || 0);
+            const gan = Number(v.total || 0) - costo;
+            return `<tr><td>${v.fecha}</td><td><strong>${v.codigo}</strong></td><td>${v.cantidad}</td><td>${v.metodo}</td><td>${money(costo)}</td><td>${money(v.total)}</td><td class="${gan < 0 ? "neg" : "pos"}">${money(gan)}</td></tr>`;
+          }).join("")
+        : `<tr><td colspan="7" style="color:var(--muted);text-align:center;">Sin ventas registradas.</td></tr>`;
+
+      const base = Number(document.getElementById("baseCaja").value || 0);
+      const vEf = state.ventas.filter((v) => v.metodo === "Efectivo").reduce((s, v) => s + Number(v.total || 0), 0);
+      const gEf = state.gastos.filter((g) => g.metodo === "Efectivo").reduce((s, g) => s + Number(g.monto || 0), 0);
+      document.getElementById("cajaVentasEf").textContent = money(vEf);
+      document.getElementById("cajaGastosEf").textContent = money(gEf);
+      document.getElementById("cajaEsperada").textContent = money(base + vEf - gEf);
+
+      document.getElementById("tablaGastos").innerHTML = state.gastos.length
+        ? state.gastos.map((g) => `<tr><td>${g.fecha}</td><td>${g.concepto}</td><td>${g.categoria}</td><td>${g.metodo}</td><td>${money(g.monto)}</td></tr>`).join("")
+        : `<tr><td colspan="5" style="color:var(--muted);text-align:center;">Sin gastos registrados.</td></tr>`;
+
+      const mesesMap = new Map();
+      const ensure = (m) => {
+        if (!mesesMap.has(m)) mesesMap.set(m, { ventas: 0, costo: 0, gastos: 0 });
+        return mesesMap.get(m);
+      };
+      state.ventas.forEach((v) => {
+        const r = ensure(normalizarMes(v));
+        r.ventas += Number(v.total || 0);
+        r.costo += Number(v.cantidad || 0) * Number(v.costoUnit || 0);
+      });
+      state.gastos.forEach((g) => {
+        const r = ensure(normalizarMes(g));
+        r.gastos += Number(g.monto || 0);
+      });
+
+      const mSel = filtroMes.value || mesActual();
+      const dm = mesesMap.get(mSel) || { ventas: 0, costo: 0, gastos: 0 };
+      const gMes = dm.ventas - dm.costo - dm.gastos;
+      document.getElementById("mesVentas").textContent = money(dm.ventas);
+      document.getElementById("mesCosto").textContent = money(dm.costo);
+      document.getElementById("mesGastos").textContent = money(dm.gastos);
+      const mesGanEl = document.getElementById("mesGanancia");
+      mesGanEl.textContent = money(gMes);
+      mesGanEl.className = gMes < 0 ? "neg" : "pos";
+
+      const invCosto = state.productos.reduce((s, p) => s + p.costo * p.cantidad, 0);
+      const invVenta = state.productos.reduce((s, p) => s + p.precio * p.cantidad, 0);
+      document.getElementById("invRefs").textContent = state.productos.length;
+      document.getElementById("invCosto").textContent = money(invCosto);
+      document.getElementById("invVenta").textContent = money(invVenta);
+      document.getElementById("invGanancia").textContent = money(invVenta - invCosto);
+
+      const mesesOrden = Array.from(mesesMap.keys()).sort((a, b) => b.localeCompare(a));
+      document.getElementById("tablaMensual").innerHTML = mesesOrden.length
+        ? mesesOrden.map((m) => {
+            const d = mesesMap.get(m);
+            const bruta = d.ventas - d.costo;
+            const neta = bruta - d.gastos;
+            return `<tr><td><strong>${m}</strong></td><td>${money(d.ventas)}</td><td>${money(d.costo)}</td><td>${money(bruta)}</td><td>${money(d.gastos)}</td><td class="${neta < 0 ? "neg" : "pos"}">${money(neta)}</td></tr>`;
+          }).join("")
+        : `<tr><td colspan="6" style="color:var(--muted);text-align:center;">Aún no hay movimientos mensuales.</td></tr>`;
+    }
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    if (currentUser) iniciarSesion(currentUser);
+  </script>
+</body>
+</html>
