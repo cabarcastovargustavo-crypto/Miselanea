@@ -95,8 +95,8 @@
     .mini-kpi small { color: var(--muted); font-size: 0.75rem; display: block; }
     .mini-kpi strong { font-size: 1rem; margin-top: 2px; display: block; }
 
+    .search-row { display: flex; gap: 8px; flex-wrap: wrap; }
     .search-row input {
-      width: 100%;
       padding: 11px 12px;
       border-radius: 10px;
       border: 1px solid var(--border);
@@ -255,8 +255,10 @@
     .empty-box { text-align: center; color: var(--muted); padding: 24px 12px; background: var(--card); border: 1px dashed var(--border); border-radius: 12px; }
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 50; }
     .modal.active { display: flex; }
-    .modal-content { background: #fff; padding: 22px; border-radius: 12px; width: 90%; max-width: 380px; text-align: center; }
+    .modal-content { background: #fff; padding: 22px; border-radius: 12px; width: 90%; max-width: 450px; text-align: left; max-height: 80vh; overflow-y: auto; }
     button.icon-btn { border: none; background: #eef2f5; width: 32px; height: 32px; border-radius: 6px; cursor: pointer; }
+    .factura-card { border: 1px solid var(--border); padding: 10px; border-radius: 8px; margin-bottom: 8px; background: #f8fafc; cursor: pointer; }
+    .factura-card:hover { border-color: var(--accent); }
   </style>
 </head>
 <body>
@@ -265,7 +267,7 @@
     <div class="auth-card">
       <h2 style="margin:0 0 4px;">POS Miscelánea</h2>
       <p style="margin:0 0 14px;color:var(--muted);font-size:0.88rem;">
-        Acceso local de prueba en este dispositivo (cada usuario guarda su propio inventario y caja).
+        Acceso local de prueba en este dispositivo.
       </p>
       <div class="auth-tabs">
         <button type="button" id="tabLogin" class="active">Entrar</button>
@@ -295,6 +297,7 @@
         <button type="button" data-view="pos" class="active">Ventas (POS)</button>
         <button type="button" data-view="inventario">Inventario</button>
         <button type="button" data-view="ventas">Historial</button>
+        <button type="button" data-view="facturas">Facturas</button>
         <button type="button" data-view="gastos">Gastos</button>
         <button type="button" data-view="mensual">Cierre Mes</button>
       </nav>
@@ -309,7 +312,8 @@
             <div class="mini-kpi"><small>Ganancia neta</small><strong id="posKpiGanancia">$0</strong></div>
           </div>
           <div class="search-row">
-            <input type="text" id="posSearch" placeholder="Buscar producto o código..." />
+            <input type="text" id="posSearch" placeholder="Buscar producto o código..." style="flex: 2;" />
+            <input type="text" id="posEnterCode" placeholder="Ingresa código y ENTER" style="flex: 1; font-weight: bold; background: #f0fdf4; border-color: #059669;" />
           </div>
           <div class="cat-bar" id="catBar"></div>
           <div class="products-grid" id="posGrid"></div>
@@ -386,7 +390,8 @@
 
       <section id="view-ventas" style="display:none;">
         <div class="card">
-          <h3 style="margin-top:0;">Historial de ventas</h3>
+          <h3 style="margin-top:0;">Historial diario consolidado</h3>
+          <p style="color:var(--muted);font-size:0.85rem;">Muestra las ventas acumuladas por producto para cada día.</p>
           <div class="table-wrap">
             <table>
               <thead>
@@ -395,6 +400,16 @@
               <tbody id="tablaVentas"></tbody>
             </table>
           </div>
+        </div>
+      </section>
+
+      <section id="view-facturas" style="display:none;">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="margin:0;">Buscador de Facturas</h3>
+            <input type="text" id="buscarFactura" placeholder="N° factura, código o nombre..." style="min-width:240px;" />
+          </div>
+          <div id="listaFacturas"></div>
         </div>
       </section>
 
@@ -516,7 +531,7 @@
 
   <div class="modal" id="ticketModal">
     <div class="modal-content">
-      <h3 style="color:var(--success);margin-top:0;">¡Venta registrada!</h3>
+      <h3 style="color:var(--success);margin-top:0;" id="ticketTitle">¡Venta registrada!</h3>
       <p id="ticketTxt"></p>
       <button type="button" class="btn-charge" style="width:100%;" onclick="document.getElementById('ticketModal').classList.remove('active')">Aceptar</button>
     </div>
@@ -530,7 +545,7 @@
     const money = (n) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(n || 0));
     const hoyIso = () => new Date().toISOString().slice(0, 10);
     const mesActual = () => new Date().toISOString().slice(0, 7);
-    const emptyData = () => ({ productos: [], ventas: [], gastos: [] });
+    const emptyData = () => ({ productos: [], ventas: [], facturas: [], gastos: [] });
 
     let authMode = "login";
     let currentUser = localStorage.getItem(SESSION_KEY) || null;
@@ -585,6 +600,7 @@
       currentUser = user;
       localStorage.setItem(SESSION_KEY, user);
       state = JSON.parse(localStorage.getItem(dataKey(user)) || "null") || emptyData();
+      if (!state.facturas) state.facturas = [];
       cart = [];
       currentView = "pos";
       document.getElementById("authScreen").style.display = "none";
@@ -621,7 +637,7 @@
     });
 
     function renderViews() {
-      ["pos", "inventario", "ventas", "gastos", "mensual"].forEach((v) => {
+      ["pos", "inventario", "ventas", "facturas", "gastos", "mensual"].forEach((v) => {
         const el = document.getElementById(`view-${v}`);
         if (!el) return;
         el.style.display = v === currentView ? (v === "pos" ? "grid" : "block") : "none";
@@ -712,6 +728,8 @@
     document.getElementById("processSale").addEventListener("click", () => {
       if (!cart.length) return;
       let totalVenta = 0, totalCosto = 0;
+      const itemsProcesados = [];
+
       cart.forEach((item) => {
         const prod = state.productos.find((p) => p.codigo === item.codigo);
         if (!prod) return;
@@ -721,17 +739,41 @@
         const total = cant * prod.precio;
         totalVenta += total;
         totalCosto += cant * prod.costo;
-        state.ventas.unshift({
-          fecha: new Date().toLocaleString("es-CO"),
-          isoFecha: hoyIso(),
-          codigo: prod.codigo,
-          cantidad: cant,
-          metodo: activeMetodo,
-          total,
-          costoUnit: prod.costo
-        });
+        itemsProcesados.push({ codigo: prod.codigo, nombre: prod.nombre, cant, total });
+
+        // Consolidación diaria: Busca si ya se vendió este producto hoy
+        const idxDiario = state.ventas.findIndex((v) => v.isoFecha === hoyIso() && v.codigo === prod.codigo);
+        if (idxDiario >= 0) {
+          state.ventas[idxDiario].cantidad += cant;
+          state.ventas[idxDiario].total += total;
+        } else {
+          state.ventas.unshift({
+            fecha: new Date().toLocaleString("es-CO"),
+            isoFecha: hoyIso(),
+            codigo: prod.codigo,
+            cantidad: cant,
+            metodo: activeMetodo,
+            total,
+            costoUnit: prod.costo
+          });
+        }
       });
+
+      // Guardar Factura individual
+      const invoiceId = "FAC-" + Math.floor(100000 + Math.random() * 900000);
+      const factura = {
+        id: invoiceId,
+        fecha: new Date().toLocaleString("es-CO"),
+        isoFecha: hoyIso(),
+        metodo: activeMetodo,
+        total: totalVenta,
+        items: itemsProcesados
+      };
+      if (!state.facturas) state.facturas = [];
+      state.facturas.unshift(factura);
+
       const ganancia = totalVenta - totalCosto;
+      document.getElementById("ticketTitle").textContent = `¡Venta registrada (${invoiceId})!`;
       document.getElementById("ticketTxt").innerHTML =
         `Venta: <strong>${money(totalVenta)}</strong><br>` +
         `Costo: <strong>${money(totalCosto)}</strong><br>` +
@@ -741,6 +783,21 @@
       cart = [];
       renderCart();
       save();
+    });
+
+    document.getElementById("posEnterCode").addEventListener("keyup", (e) => {
+      if (e.key === "Enter") {
+        const code = e.target.value.trim().toUpperCase();
+        if (code) {
+          const prod = state.productos.find((p) => p.codigo === code);
+          if (prod) {
+            addToCart(prod.codigo);
+            e.target.value = "";
+          } else {
+            alert("Código no encontrado en inventario.");
+          }
+        }
+      }
     });
 
     document.getElementById("formGasto").addEventListener("submit", (e) => {
@@ -774,7 +831,7 @@
         try {
           const parsed = JSON.parse(reader.result);
           if (parsed && Array.isArray(parsed.productos)) {
-            state = { productos: parsed.productos, ventas: parsed.ventas || [], gastos: parsed.gastos || [] };
+            state = { productos: parsed.productos, ventas: parsed.ventas || [], facturas: parsed.facturas || [], gastos: parsed.gastos || [] };
             save();
           }
         } catch { alert("Archivo JSON inválido."); }
@@ -793,6 +850,7 @@
     document.getElementById("buscarInv").addEventListener("input", renderInventario);
     document.getElementById("baseCaja").addEventListener("input", render);
     filtroMes.addEventListener("change", render);
+    document.getElementById("buscarFactura").addEventListener("input", renderFacturas);
 
     const normalizarMes = (item) => {
       if (item?.isoFecha && /^\d{4}-\d{2}-\d{2}$/.test(item.isoFecha)) return item.isoFecha.slice(0, 7);
@@ -855,6 +913,31 @@
         const cls = gStock < 0 ? "neg" : "pos";
         return `<tr><td><strong>${p.codigo}</strong></td><td>${p.nombre}</td><td>${p.categoria}</td><td>${p.cantidad}</td><td>${money(p.costo)}</td><td>${money(p.precio)}</td><td class="${cls}">${money(gStock)}</td><td>${p.vence || "-"}</td><td><button type="button" class="secondary" style="padding:4px 8px;" onclick="editarProducto('${p.codigo}')">Editar</button> <button type="button" class="danger-sm" onclick="eliminarProducto('${p.codigo}')">Borrar</button></td></tr>`;
       }).join("");
+    }
+
+    function renderFacturas() {
+      if (!state.facturas) state.facturas = [];
+      const q = document.getElementById("buscarFactura").value.trim().toLowerCase();
+      const list = state.facturas.filter((f) =>
+        !q || f.id.toLowerCase().includes(q) || f.items.some((i) => i.codigo.toLowerCase().includes(q) || i.nombre.toLowerCase().includes(q))
+      );
+      const container = document.getElementById("listaFacturas");
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-box">No se encontraron facturas coincidentes.</div>`;
+        return;
+      }
+      container.innerHTML = list.map((f) => `
+        <div class="factura-card">
+          <div style="display:flex;justify-content:space-between;font-weight:600;margin-bottom:6px;">
+            <span>${f.id}</span>
+            <span style="color:var(--accent);">${money(f.total)}</span>
+          </div>
+          <div style="font-size:0.8rem;color:var(--muted);">${f.fecha} • ${f.metodo}</div>
+          <ul style="margin:6px 0 0 0;padding-left:18px;font-size:0.85rem;color:var(--ink);">
+            ${f.items.map((i) => `<li>${i.cant}x ${i.nombre} (${i.codigo}) - ${money(i.total)}</li>`).join("")}
+          </ul>
+        </div>
+      `).join("");
     }
 
     function render() {
@@ -940,6 +1023,8 @@
             return `<tr><td><strong>${m}</strong></td><td>${money(d.ventas)}</td><td>${money(d.costo)}</td><td>${money(bruta)}</td><td>${money(d.gastos)}</td><td class="${neta < 0 ? "neg" : "pos"}">${money(neta)}</td></tr>`;
           }).join("")
         : `<tr><td colspan="6" style="color:var(--muted);text-align:center;">Aún no hay movimientos mensuales.</td></tr>`;
+
+      renderFacturas();
     }
 
     if ("serviceWorker" in navigator) {
